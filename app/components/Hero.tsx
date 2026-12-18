@@ -1,156 +1,99 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { motion } from "framer-motion";
+import Image from "next/image";
+import gsap from "gsap";
+import { profile } from "../data/portfolio";
 
+/** Scene 01 — Introduction. */
 export default function Hero() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const magnifierRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number | null>(null);
+  const nameRef = useRef<HTMLHeadingElement>(null);
 
+  // mask-reveal the name when the journey fires its intro (after the loader)
   useEffect(() => {
-    const magnifier = magnifierRef.current;
-    const container = containerRef.current;
-    if (!magnifier || !container) return;
-
-    let x = 0;
-    let y = 0;
-
-    const updatePosition = () => {
-      magnifier.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-      rafRef.current = null;
-    };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      x = e.clientX;
-      y = e.clientY;
-      if (rafRef.current === null) {
-        rafRef.current = requestAnimationFrame(updatePosition);
-      }
-    };
-
-    const showSpotlight = () => {
-      magnifier.style.opacity = "1";
-    };
-    const hideSpotlight = () => {
-      magnifier.style.opacity = "0";
-    };
-
-    container.addEventListener("mousemove", handleMouseMove, { passive: true });
-    container.addEventListener("mouseenter", showSpotlight);
-    container.addEventListener("mouseleave", hideSpotlight);
-
+    const words = nameRef.current?.querySelectorAll<HTMLElement>(".word");
+    if (!words?.length) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    gsap.set(words, { yPercent: 115 });
+    const play = () =>
+      gsap.to(words, {
+        yPercent: 0,
+        duration: reduced ? 0.01 : 1.5,
+        stagger: reduced ? 0 : 0.14,
+        ease: "power4.out",
+        overwrite: true,
+      });
+    const onIntro = () => play();
+    window.addEventListener("journey:intro", onIntro, { once: true });
+    const safety = setTimeout(play, 9000); // never leave the name hidden
     return () => {
-      container.removeEventListener("mousemove", handleMouseMove);
-      container.removeEventListener("mouseenter", showSpotlight);
-      container.removeEventListener("mouseleave", hideSpotlight);
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      window.removeEventListener("journey:intro", onIntro);
+      clearTimeout(safety);
     };
   }, []);
 
-  const headingVariants = {
-    hidden: { opacity: 0, y: 60 },
-    visible: (i: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        delay: i * 0.15,
-        duration: 1,
-        ease: [0.16, 1, 0.3, 1] as const,
-      },
-    }),
-  };
-
   return (
-    <section
-      id="home"
-      className="relative min-h-screen flex items-center overflow-hidden"
-      ref={containerRef}
-      style={{
-        background:
-          "linear-gradient(135deg, #070a0f 0%, #151e2a 50%, #070a0f 100%)",
-      }}
-    >
-      <div
-        ref={magnifierRef}
-        className="pointer-events-none fixed w-[600px] h-[600px] rounded-full opacity-0 transition-opacity duration-700 ease-out z-0 will-change-transform"
-        style={{
-          top: 0,
-          left: 0,
-          background:
-            "radial-gradient(circle, rgba(229, 169, 61, 0.06) 0%, transparent 60%)",
-        }}
-      />
+    <section id="home" data-kf="hero" className="station" aria-label="Introduction">
+      <div className="station__inner station__inner--wide" style={{ maxWidth: "62rem" }}>
+        <p className="t-label" data-stagger>
+          <b>01</b> Introduction
+        </p>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 w-full pt-32 pb-20 flex flex-col items-center text-center">
-        <h1
-          className="flex flex-col items-center justify-center mt-12"
-          style={{ fontFamily: "var(--font-heading), system-ui" }}
-        >
-          <motion.span
-            className="block text-[clamp(4rem,10vw,9rem)] font-bold leading-[0.9] tracking-[-0.04em] text-white"
-            custom={0}
-            variants={headingVariants}
-            initial="hidden"
-            animate="visible"
-          >
-            Digital
-          </motion.span>
-          <span className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8 mt-2 sm:mt-0">
-            <motion.span
-              className="block text-[clamp(3.5rem,8vw,7rem)] font-serif italic font-medium leading-[0.9] text-[var(--accent)] drop-shadow-sm"
-              custom={1}
-              variants={headingVariants}
-              initial="hidden"
-              animate="visible"
-            >
-              product
-            </motion.span>
-            <motion.span
-              className="block text-[clamp(4rem,10vw,9rem)] font-bold leading-[0.9] tracking-[-0.04em] text-white"
-              custom={2}
-              variants={headingVariants}
-              initial="hidden"
-              animate="visible"
-            >
-              developer
-            </motion.span>
+        <h1 ref={nameRef} className="hero-name t-display" aria-label={profile.name}>
+          <span className="line" aria-hidden="true">
+            <span className="word">{profile.firstName}</span>
+          </span>
+          <span className="line" aria-hidden="true">
+            <span className="word t-serif" style={{ color: "var(--accent)", fontWeight: 400, letterSpacing: "-0.02em" }}>
+              S Henry
+            </span>
           </span>
         </h1>
 
-        <motion.div
-          className="w-full flex flex-col sm:flex-row justify-between items-start sm:items-end mt-32 md:mt-40 text-xs font-semibold uppercase tracking-widest text-white/50"
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8, duration: 1, ease: [0.16, 1, 0.3, 1] }}
+        <p className="hero-role" data-stagger>
+          {profile.headline}
+          <span className="sep">/</span>
+          {profile.headlineAlt}
+        </p>
+
+        <p className="t-body mt-5 max-w-[30rem]" data-stagger>
+          {profile.intro}
+        </p>
+
+        <ul
+          className="t-mono mt-9 flex flex-wrap gap-x-8 gap-y-2 list-none p-0"
+          style={{ color: "var(--text-tertiary)", fontSize: 10.5 }}
+          data-stagger
         >
-          <div className="flex flex-col gap-6 text-left">
-            <p className="max-w-[200px] leading-relaxed">
-              Web Development / AWS Cloud / Full-Stack
-            </p>
-            <p className="max-w-[200px] leading-relaxed">
-              Currently available for freelance worldwide
-            </p>
-          </div>
-          <div className="flex flex-col gap-6 text-left mt-8 sm:mt-0">
-            <p className="max-w-[150px] leading-relaxed">
-              Based
-              <br />
-              in India
-            </p>
-            <p className="max-w-[150px] leading-relaxed">
-              Studied from Bennett University
-            </p>
-          </div>
-          <div className="hidden md:flex h-20 w-px bg-white/20 mt-8 sm:mt-0 relative overflow-hidden">
-            <motion.div
-              className="absolute top-0 left-0 w-full bg-white/60"
-              animate={{ y: ["-100%", "200%"] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-              style={{ height: "50%" }}
-            />
-          </div>
-        </motion.div>
+          <li>Based in {profile.based}</li>
+          <li>{profile.education}</li>
+          <li>{profile.availability}</li>
+        </ul>
+      </div>
+
+      <figure className="hero-portrait" data-stagger>
+        <div className="hero-portrait__frame">
+          <Image
+            src={profile.heroPhoto}
+            alt={`${profile.name} standing on a walkway with a city skyline behind him`}
+            fill
+            priority
+            sizes="(max-width: 1023px) 96px, 240px"
+            className="object-cover"
+          />
+          <span className="hero-portrait__tone" aria-hidden="true" />
+        </div>
+        <i className="hero-portrait__c hero-portrait__c--tl" aria-hidden="true" />
+        <i className="hero-portrait__c hero-portrait__c--br" aria-hidden="true" />
+        <figcaption className="t-mono">
+          <b>{profile.firstName}</b>
+          <span>Full stack</span>
+        </figcaption>
+      </figure>
+
+      <div className="scroll-cue t-mono" style={{ color: "var(--text-tertiary)" }} aria-hidden="true">
+        <i />
+        <span>Scroll to explore</span>
       </div>
     </section>
   );

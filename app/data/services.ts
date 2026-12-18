@@ -69,5 +69,19 @@ export const services: Service[] = [
       "Notifications & Event Processing: Implementing real-time notifications and event-driven communication using Amazon SNS and AWS services.",
       "Monitoring & Optimization: Optimizing cloud resources for performance, scalability, security, and cost efficiency while following AWS best practices."
     ]
+  },
+  {
+    slug: "digital-marketing",
+    num: "05",
+    title: "Digital Marketing",
+    description: "I run digital marketing campaigns that grow brand visibility and drive real user engagement. Drawing on my experience as a Marketing Lead Intern at Ez Learn, I combine campaign strategy, social media and performance analysis to help products reach and connect with the right audience.",
+    tools: ["Social Media Marketing", "Campaign Management", "Content Strategy", "Analytics", "Brand Messaging", "Creator Collaboration"],
+    details: [
+      "Social Media Campaigns: Leading digital marketing campaigns across social media platforms to increase brand visibility and drive user engagement.",
+      "Cross-Functional Execution: Collaborating with cross-functional teams to plan and execute marketing strategies and promotional campaigns.",
+      "Analytics & Optimization: Analyzing performance metrics to optimize content strategy and expand audience reach.",
+      "Creator Coordination: Working with content creators to deliver consistent brand messaging across every channel.",
+      "Technical + Strategic Thinking: Pairing my development background with marketing strategy to build products and campaigns that work together to drive engagement."
+    ]
   }
 ];

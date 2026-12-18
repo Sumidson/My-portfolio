@@ -1,221 +1,148 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { Send, CheckCircle, Mail, Phone, MapPin, ArrowUpRight } from "lucide-react";
-import ScrollReveal from "./ScrollReveal";
+import { profile, socials } from "../data/portfolio";
+import BigNum from "./BigNum";
 
+type Status = { kind: "idle" | "sending" | "sent" | "error"; message?: string };
+
+/**
+ * Scene 06 — Contact. Two stops: the call to action while the beacon ignites,
+ * then the form + direct links. Behaviour is unchanged from the previous
+ * portfolio (Web3Forms submission, same links).
+ */
 export default function Contact() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [sent, setSent] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSending(true);
-
+    setStatus({ kind: "sending" });
     const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY || "YOUR_ACCESS_KEY_HERE";
-
     try {
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          access_key: accessKey,
-          name: form.name,
-          email: form.email,
-          message: form.message,
-        }),
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ access_key: accessKey, name: form.name, email: form.email, message: form.message }),
       });
-
       const result = await response.json();
       if (result.success) {
-        setSent(true);
+        setStatus({ kind: "sent", message: "Message sent — I'll get back to you soon." });
         setForm({ name: "", email: "", message: "" });
-        setTimeout(() => setSent(false), 3000);
+        setTimeout(() => setStatus({ kind: "idle" }), 6000);
       } else {
-        alert("Submission failed: " + (result.message || "Please check your access key."));
+        setStatus({ kind: "error", message: "Submission failed: " + (result.message || "Please check your access key.") });
       }
     } catch {
-      alert("An error occurred. Please check your internet connection.");
-    } finally {
-      setSending(false);
+      setStatus({ kind: "error", message: "An error occurred. Please check your internet connection." });
     }
   };
 
-  const socials = [
-    { name: "GitHub", href: "https://github.com/Sumidson/" },
-    { name: "LinkedIn", href: "https://www.linkedin.com/in/sumidson-s-henry-508081322" },
-    { name: "Twitter / X", href: "https://x.com/sumidsonhenry" },
-  ];
+  const field = "block t-mono mb-1";
+  const sending = status.kind === "sending";
 
   return (
-    <section id="contact" className="section">
-      <div className="max-w-7xl mx-auto px-6 md:px-10">
-        {/* Big CTA heading */}
-        <ScrollReveal className="mb-20">
-          <span className="section-label">Contact</span>
-          <h2
-            className="text-4xl md:text-5xl lg:text-7xl font-bold tracking-[-0.04em] leading-[1.05] mt-4"
-            style={{ fontFamily: "var(--font-heading), system-ui" }}
-          >
+    <section id="contact" aria-labelledby="contact-title">
+      {/* stop A — the closing statement; the beacon ignites here */}
+      <div data-kf="contact-a" className="station" style={{ alignItems: "flex-end" }}>
+        <div className="station__inner" style={{ maxWidth: "52rem" }}>
+          <BigNum n="06" />
+        <p className="t-label" data-stagger>
+            <b>06</b> Contact
+          </p>
+          <h2 id="contact-title" className="t-display mt-6" style={{ fontSize: "clamp(3rem, 8.4vw, 7.6rem)" }} data-stagger>
             Let&apos;s work
             <br />
-            <span className="accent-text">together</span>
-            <span className="text-white">.</span>
+            <span className="t-serif accent-text" style={{ letterSpacing: "-0.02em" }}>
+              together
+            </span>
+            <span style={{ color: "var(--text-primary)" }}>.</span>
           </h2>
-        </ScrollReveal>
+          <p className="t-body mt-6 max-w-[28rem]" data-stagger>
+            {profile.availability}.
+          </p>
+        </div>
+      </div>
 
-        <div className="grid md:grid-cols-2 gap-16 lg:gap-24">
-          {/* Left — Form */}
-          <ScrollReveal delay={0.2}>
-            <form onSubmit={handleSubmit} className="space-y-10">
+      {/* stop B — ways to reach me */}
+      <div data-kf="contact-b" className="station station--scrim" style={{ alignItems: "flex-end" }}>
+        <div className="station__inner" style={{ maxWidth: "70rem" }}>
+          <div className="grid gap-12 md:grid-cols-[1.1fr_1fr] md:gap-20">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-7" data-stagger>
               <div>
-                <label htmlFor="name" className="block text-xs text-[var(--text-tertiary)] uppercase tracking-[0.15em] mb-3">
+                <label htmlFor="name" className={field} style={{ color: "var(--text-tertiary)", fontSize: 10 }}>
                   Name
                 </label>
-                <input
-                  id="name"
-                  type="text"
-                  placeholder="Your name"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="form-input"
-                  required
-                />
+                <input id="name" name="name" type="text" placeholder="Your name" autoComplete="name" value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })} className="form-input" required />
               </div>
               <div>
-                <label htmlFor="email" className="block text-xs text-[var(--text-tertiary)] uppercase tracking-[0.15em] mb-3">
+                <label htmlFor="email" className={field} style={{ color: "var(--text-tertiary)", fontSize: 10 }}>
                   Email
                 </label>
-                <input
-                  id="email"
-                  type="email"
-                  placeholder="your@email.com"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="form-input"
-                  required
-                />
+                <input id="email" name="email" type="email" placeholder="your@email.com" autoComplete="email" value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })} className="form-input" required />
               </div>
               <div>
-                <label htmlFor="message" className="block text-xs text-[var(--text-tertiary)] uppercase tracking-[0.15em] mb-3">
+                <label htmlFor="message" className={field} style={{ color: "var(--text-tertiary)", fontSize: 10 }}>
                   Message
                 </label>
-                <textarea
-                  id="message"
-                  rows={4}
-                  placeholder="Tell me about your project..."
-                  value={form.message}
-                  onChange={(e) => setForm({ ...form, message: e.target.value })}
-                  className="form-input resize-none"
-                  required
-                />
+                <textarea id="message" name="message" rows={3} placeholder="Tell me about your project..." value={form.message}
+                  onChange={(e) => setForm({ ...form, message: e.target.value })} className="form-input resize-none" required />
               </div>
-              <motion.button
-                type="submit"
-                disabled={sending}
-                className="btn-primary w-full sm:w-auto justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                {sending ? (
-                  <>
-                    <svg
-                      className="animate-spin -ml-1 mr-3 h-5 w-5 text-black"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      />
-                    </svg>
-                    Sending...
-                  </>
-                ) : sent ? (
-                  <>
-                    <CheckCircle size={16} />
-                    Sent!
-                  </>
-                ) : (
-                  <>
-                    Send Message
-                    <Send size={16} />
-                  </>
-                )}
-              </motion.button>
+              <div className="flex flex-wrap items-center gap-5">
+                <button type="submit" disabled={sending} className="btn-ghost btn-ghost--solid disabled:opacity-60">
+                  {sending ? "Sending…" : status.kind === "sent" ? "Sent ✓" : "Send message"}
+                  {!sending && status.kind !== "sent" && <span aria-hidden="true">→</span>}
+                </button>
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="t-mono m-0"
+                  style={{ fontSize: 10.5, color: status.kind === "error" ? "#ff8a7a" : "var(--accent)" }}
+                >
+                  {status.message}
+                </p>
+              </div>
             </form>
-          </ScrollReveal>
 
-          {/* Right — Info */}
-          <ScrollReveal delay={0.4}>
-            {/* Contact Info */}
-            <div className="mb-12">
-              <p className="text-xs text-[var(--text-tertiary)] uppercase tracking-[0.15em] mb-3 flex items-center gap-2">
-                <Mail size={12} />
-                Contact Info
-              </p>
-              <a
-                href="mailto:sumidsonshenry@gmail.com"
-                className="block text-xl md:text-2xl text-white hover:text-[var(--accent)] transition-colors duration-500 font-light mb-2"
-              >
-                sumidsonshenry@gmail.com
-              </a>
-              <a
-                href="tel:+919761987576"
-                className="flex items-center gap-2 text-xl md:text-2xl text-white hover:text-[var(--accent)] transition-colors duration-500 font-light"
-              >
-                <Phone size={16} className="opacity-40" />
-                +91 9761987576
-              </a>
-            </div>
-
-            {/* Location */}
-            <div className="mb-12">
-              <p className="text-xs text-[var(--text-tertiary)] uppercase tracking-[0.15em] mb-3 flex items-center gap-2">
-                <MapPin size={12} />
-                Location
-              </p>
-              <p className="text-xl md:text-2xl text-white font-light">
-                Noida, India
-              </p>
-            </div>
-
-            {/* Socials */}
-            <div>
-              <p className="text-xs text-[var(--text-tertiary)] uppercase tracking-[0.15em] mb-4">
-                Socials
-              </p>
-              <div className="flex flex-col gap-3">
-                {socials.map((s) => (
-                  <motion.a
-                    key={s.name}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex items-center justify-between py-2 border-b border-[var(--border-subtle)] transition-all duration-500 hover:border-[var(--accent)]"
-                    whileHover={{ x: 4 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <span className="text-[var(--text-secondary)] group-hover:text-white transition-colors duration-500">
-                      {s.name}
-                    </span>
-                    <ArrowUpRight
-                      size={14}
-                      className="text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-all duration-500"
-                    />
-                  </motion.a>
-                ))}
+            <div className="flex flex-col gap-7" data-stagger>
+              <div>
+                <p className="t-mono mb-2" style={{ color: "var(--text-tertiary)", fontSize: 10 }}>
+                  Email
+                </p>
+                <a href={`mailto:${profile.email}`} className="t-display block break-all transition-colors hover:text-[var(--accent)]"
+                  style={{ fontSize: "clamp(1.15rem, 2.1vw, 1.7rem)", fontWeight: 400 }}>
+                  {profile.email}
+                </a>
+                <a href={profile.phoneHref} className="t-mono mt-2 inline-block transition-colors hover:text-[var(--accent)]" style={{ color: "var(--text-secondary)" }}>
+                  {profile.phone}
+                </a>
+                <p className="t-mono mt-2" style={{ color: "var(--text-tertiary)", fontSize: 10.5 }}>
+                  {profile.location}
+                </p>
               </div>
+
+              <ul className="m-0 list-none p-0">
+                {socials.map((s) => (
+                  <li key={s.name}>
+                    <a href={s.href} target="_blank" rel="noopener noreferrer" className="svc" style={{ gridTemplateColumns: "1fr auto", padding: "0.85rem 0" }}>
+                      <span className="svc__t" style={{ fontSize: "1.05rem" }}>
+                        {s.name}
+                      </span>
+                      <span aria-hidden="true" style={{ color: "var(--accent)" }}>
+                        ↗
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+
+              <a href={profile.resume} download className="link-arrow self-start">
+                Download resume <span aria-hidden="true">↓</span>
+              </a>
             </div>
-          </ScrollReveal>
+          </div>
         </div>
       </div>
     </section>
