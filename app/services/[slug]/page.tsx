@@ -25,7 +25,7 @@ export default function ServiceDetail() {
     );
   }
 
-  const colors = ["#00E5FF", "#CCFF00", "#FF3366", "#FF9900"];
+  const colors = ["#00E5FF", "#CCFF00", "#FF3366", "#FF9900", "#E5A93D"];
   const serviceColor = colors[parseInt(service.num) - 1] || "#CCFF00";
 
   return (

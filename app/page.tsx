@@ -1,33 +1,35 @@
+import Journey from "./components/Journey";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import About from "./components/About";
 import Services from "./components/Services";
 import Skills from "./components/Skills";
-import Projects from "./components/Projects";
 import Experience from "./components/Experience";
-
+import Projects from "./components/Projects";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
-import CustomCursor from "./components/CustomCursor";
-import AnimatedBackground from "./components/AnimatedBackground";
 
+/**
+ * One continuous journey. The sections below are "stations" the 3D camera
+ * visits as you scroll (see components/Journey.tsx + lib/scene/*).
+ *
+ *   01 Introduction → 02 About (+ Services) → 03 Technical Arsenal
+ *   → 04 Experience → 05 Featured Projects → 06 Contact
+ */
 export default function Home() {
   return (
-    <>
-      <AnimatedBackground />
-      <CustomCursor />
+    <Journey>
       <Navbar />
       <main>
         <Hero />
         <About />
-        <Projects />
         <Services />
         <Skills />
         <Experience />
-
+        <Projects />
         <Contact />
       </main>
       <Footer />
-    </>
+    </Journey>
   );
 }
