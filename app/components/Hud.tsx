@@ -39,8 +39,7 @@ function Scramble({ text }: { text: string }) {
 
 const tickerItems = [
   profile.name,
-  profile.headline,
-  profile.headlineAlt,
+  ...profile.pillars,
   profile.availability,
   ...skillCategories.flatMap((c) => c.items.slice(0, 3)),
 ];

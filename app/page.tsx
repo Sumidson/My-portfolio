@@ -1,35 +1,50 @@
-import Journey from "./components/Journey";
-import Navbar from "./components/Navbar";
-import Hero from "./components/Hero";
-import About from "./components/About";
-import Services from "./components/Services";
-import Skills from "./components/Skills";
-import Experience from "./components/Experience";
-import Projects from "./components/Projects";
-import Contact from "./components/Contact";
-import Footer from "./components/Footer";
+import "./site/site.css";
+import Background from "./site/Background";
+import Nav from "./site/Nav";
+import SideTicks from "./site/SideTicks";
+import Hero from "./site/Hero";
+import Circles from "./site/Circles";
+import Statement from "./site/Statement";
+import Demos from "./site/Demos";
+import Works from "./site/Works";
+import Journey from "./site/Journey";
+import Stack from "./site/Stack";
+import About from "./site/About";
+import Contact from "./site/Contact";
+import Hands from "./site/Hands";
+import { profile } from "./data/portfolio";
 
 /**
- * One continuous journey. The sections below are "stations" the 3D camera
- * visits as you scroll (see components/Journey.tsx + lib/scene/*).
- *
- *   01 Introduction → 02 About (+ Services) → 03 Technical Arsenal
- *   → 04 Experience → 05 Featured Projects → 06 Contact
+ * Home. Layout and interactions are inspired by poulo.site (floating pill nav,
+ * portrait hero, live mini-demos, filterable project showcase). The earlier 3D
+ * city lives on at /immersive.
  */
 export default function Home() {
   return (
-    <Journey>
-      <Navbar />
+    <div className="pf">
+      <Background />
+      <Nav />
+      <SideTicks />
       <main>
         <Hero />
+        <Circles />
+        <section className="pf-section pf-section--tight" aria-label="Summary">
+          <Statement />
+        </section>
+        <Demos />
+        <Works />
+        <Journey />
+        <Stack />
         <About />
-        <Services />
-        <Skills />
-        <Experience />
-        <Projects />
         <Contact />
+        <Hands />
       </main>
-      <Footer />
-    </Journey>
+      <footer className="pf-foot">
+        <span>
+          © {new Date().getFullYear()} {profile.name}
+        </span>
+        <a href="#home">Back to top ↑</a>
+      </footer>
+    </div>
   );
 }

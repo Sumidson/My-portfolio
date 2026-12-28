@@ -75,6 +75,9 @@ interface Metric {
   h: number;
   y: number;
   o: number;
+  /** parallax offset: eased toward the target so wheel steps never show as jitter */
+  py: number;
+  pyT: number;
   revealed: boolean;
   manual: boolean;
 }
@@ -135,6 +138,8 @@ export default function Journey({ children }: { children: ReactNode }) {
           h: 0,
           y: 0,
           o: -1,
+          py: 0,
+          pyT: 0,
           revealed: false,
           manual: key === "hero",
         };
@@ -191,9 +196,7 @@ export default function Journey({ children }: { children: ReactNode }) {
           m.o = o;
           m.el.style.opacity = o.toFixed(3);
         }
-        if (!reduced && m.inner) {
-          m.inner.style.transform = `translate3d(0,${Math.max(-60, Math.min(60, (m.center - vc) * 0.06)).toFixed(1)}px,0)`;
-        }
+        if (!reduced) m.pyT = Math.max(-60, Math.min(60, (m.center - vc) * 0.06));
         if (!m.revealed && !m.manual && o > 0.14) revealStation(m);
         const ad = Math.abs(m.y - s);
         if (ad < bd) {
@@ -211,6 +214,19 @@ export default function Journey({ children }: { children: ReactNode }) {
 
     build();
     measure();
+
+    // eases each station's parallax toward its target on the shared GSAP ticker
+    const easeParallax = (_time: number, deltaMs: number) => {
+      const k = 1 - Math.exp(-9 * Math.min(0.05, deltaMs / 1000));
+      for (const m of metrics) {
+        if (!m.inner) continue;
+        const d = m.pyT - m.py;
+        if (Math.abs(d) < 0.02) continue;
+        m.py += d * k;
+        m.inner.style.transform = `translate3d(0,${m.py.toFixed(2)}px,0)`;
+      }
+    };
+    if (!reduced) gsap.ticker.add(easeParallax);
 
     const master = ScrollTrigger.create({
       start: 0,
@@ -256,6 +272,7 @@ export default function Journey({ children }: { children: ReactNode }) {
 
     return () => {
       clearTimeout(rt);
+      gsap.ticker.remove(easeParallax);
       ro.disconnect();
       window.removeEventListener("load", onLoad);
       master.kill();
@@ -299,10 +316,10 @@ export default function Journey({ children }: { children: ReactNode }) {
       introDone.current = true;
       clearTimeout(safety);
       tl.kill();
-      await new Promise((r) => setTimeout(r, Math.max(0, 1000 - (performance.now() - t0))));
+      await new Promise((r) => setTimeout(r, Math.max(0, 550 - (performance.now() - t0))));
       if (dead) return;
       gsap.to(prog, { v: 1, duration: 0.45, ease: "power2.out", onUpdate: paint });
-      await new Promise((r) => setTimeout(r, 480));
+      await new Promise((r) => setTimeout(r, 260));
       if (dead) return;
       html.classList.remove("booting");
       gsap.to(bootRef.current, {
