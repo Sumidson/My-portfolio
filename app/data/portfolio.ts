@@ -127,7 +127,6 @@ export const experiences: ExperienceItem[] = [
     kind: "work",
     description:
       "Led digital marketing campaigns across social media to increase brand visibility and drive user engagement. Collaborated with cross-functional teams to execute marketing strategies and promotional campaigns. Analyzed metrics to optimize content strategy and audience reach, while coordinating with creators to deliver consistent brand messaging.",
-    attachment: { label: "Offer Letter", url: "/Ez Learn Offer Letter.pdf" },
   },
   {
     period: "SoCTA 2025",
