@@ -64,8 +64,9 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "document.documentElement.classList.add('js'," +
-              "location.pathname==='/'?'booting':'ready')",
+              "var d=document.documentElement,p=location.pathname;" +
+              "d.classList.add('js',p==='/immersive'?'booting':'ready');" +
+              "if(p==='/'){try{d.dataset.theme=localStorage.getItem('pf:theme')==='light'?'light':'dark'}catch(e){d.dataset.theme='dark'}}",
           }}
         />
       </head>
