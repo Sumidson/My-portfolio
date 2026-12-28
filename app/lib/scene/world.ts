@@ -29,6 +29,7 @@ import {
   createShared,
 } from "./materials";
 import { buildCity } from "./city";
+import { buildCloud } from "./cloud";
 import {
   LineBuilder,
   buildBeaconRing,
@@ -308,6 +309,13 @@ export function createWorld(cfg: WorldConfig) {
   dust.frustumCulled = false;
   root.add(dust);
 
+  /* ---------- the constellation (cloud architecture) ---------- */
+  const cloud = buildCloud(shared, { lowPower, pixelRatio });
+  disposables.push(cloud);
+  root.add(cloud.group);
+  let cloudPresence = 0;
+  let cloudHover: number | null = null;
+
   /* ---------- floating technical labels ---------- */
   const labels: WorldLabel[] = [];
   const addLabel = (
@@ -315,7 +323,7 @@ export function createWorld(cfg: WorldConfig) {
     sub: string,
     pos: THREE.Vector3,
     when: (key: string) => number,
-    kind: "tech" | "tag" = "tag",
+    kind: "tech" | "tag" | "cloud" = "tag",
   ) => {
     const el = document.createElement("div");
     el.className = `wlabel wlabel--${kind}`;
@@ -342,7 +350,7 @@ export function createWorld(cfg: WorldConfig) {
       `L0${i + 1} · ${c.tag}`,
       `y ${plateY(i).toFixed(1)}`,
       new THREE.Vector3(half, plateY(i) + 0.1, half),
-      (k) => (sceneOf(k) === "skill" ? (k === `skill-${i}` ? 0.9 : 0) : ambient(k) * 0.85),
+      (k) => (sceneOf(k) === "skill" ? (k === `skill-${i}` ? 0.9 : 0) : sceneOf(k) === "hero" ? 0.4 : ambient(k) * 0.85),
     );
     // tech labels for this category
     c.items.forEach((item, j) => {
@@ -378,6 +386,14 @@ export function createWorld(cfg: WorldConfig) {
     new THREE.Vector3(1.6, BEACON_Y + 0.8, 0),
     (k) => (sceneOf(k) === "contact" ? 1 : 0),
   );
+
+  // service + pipeline labels follow their 3D anchors; presence/hover are set per frame
+  const cloudLabels = cloud.anchors.map((a) => {
+    addLabel(a.label, a.sub, a.world, () => 0, "cloud");
+    const l = labels[labels.length - 1];
+    if (a.kind === "ring") l.el.classList.add("wlabel--ring");
+    return l;
+  });
 
   /* ---------- state ---------- */
   // labels need their initial targets, not just changes
@@ -415,6 +431,7 @@ export function createWorld(cfg: WorldConfig) {
     dustMat.uniforms.uPR.value = pixelRatio;
     glowMat.uniforms.uPR.value = pixelRatio;
     city.setPixelRatio(pixelRatio);
+    cloud.setPixelRatio(pixelRatio);
   };
 
   /* ---------- pose sampling ---------- */
@@ -518,6 +535,7 @@ export function createWorld(cfg: WorldConfig) {
   };
   const onCanvasClick = () => {
     if (hovered !== null) cfg.events.onProjectClick?.(hovered);
+    else if (cloudHover !== null) cloud.pulse(cloudHover);
   };
   const onLeave = () => {
     pointer.over = false;
@@ -543,6 +561,7 @@ export function createWorld(cfg: WorldConfig) {
   let frames = 0;
   let accDt = 0;
   let fps = 60;
+  let slowWindows = 0;
   let tele = 0;
   let running = false;
   const tmpV = new THREE.Vector3();
@@ -562,10 +581,14 @@ export function createWorld(cfg: WorldConfig) {
     /* adaptive resolution: if we can't hold ~40fps, shed pixels */
     frames++;
     accDt += dt;
-    if (frames >= 90) {
+    if (frames >= 120) {
       fps = frames / accDt;
-      if (fps < 38 && pixelRatio > 0.8) {
+      // a canvas resize is itself a visible hitch, so only shed pixels after
+      // two consecutive slow windows (not one scroll burst or a tab switch)
+      slowWindows = fps < 32 ? slowWindows + 1 : 0;
+      if (slowWindows >= 2 && pixelRatio > 0.8) {
         pixelRatio = Math.max(0.8, pixelRatio - 0.25);
+        slowWindows = 0;
         applySize(true);
       }
       frames = 0;
@@ -605,6 +628,9 @@ export function createWorld(cfg: WorldConfig) {
     } else {
       camera.clearViewOffset();
     }
+    // refresh the view matrix now: labels + hover project with it *before* render(),
+    // so without this they trail the 3D scene by a frame while the camera moves
+    camera.updateMatrixWorld();
 
     /* plates: active one glows amber, siblings recede while in the arsenal */
     const inSkill = sceneOf(activeKey) === "skill";
@@ -699,6 +725,39 @@ export function createWorld(cfg: WorldConfig) {
     if (live) {
       orbitGroup.rotation.y += dt * 0.012;
     }
+
+    /* constellation: fades in on the opening scenes, answers the cursor */
+    const sc = sceneOf(activeKey);
+    const wantCloud = (sc === "hero" ? 1 : sc === "about" ? 0.55 : 0) * (focusIndex === null ? 1 : 0);
+    cloudPresence = damp(cloudPresence, wantCloud * smoother(clamp((state.reveal - 0.35) / 0.5, 0, 1)), 2.6, dt);
+    let nearest: number | null = null;
+    if (cloudPresence > 0.3 && pointer.over && pointer.fine && live) {
+      const px = (pointer.tx * 0.5 + 0.5) * W;
+      const py = (-pointer.ty * 0.5 + 0.5) * H;
+      let bd = 40 * 40;
+      for (let i = 0; i < cloud.nodeCount; i++) {
+        tmpV.copy(cloud.anchors[i].world).project(camera);
+        if (tmpV.z > 1 || tmpV.z < -1) continue;
+        const dx = (tmpV.x * 0.5 + 0.5) * W - px;
+        const dy = (-tmpV.y * 0.5 + 0.5) * H - py;
+        const d = dx * dx + dy * dy;
+        if (d < bd) {
+          bd = d;
+          nearest = i;
+        }
+      }
+    }
+    cloudHover = nearest;
+    if (cloudHover !== null) canvas.style.cursor = "pointer";
+    else if (hovered === null && canvas.style.cursor) canvas.style.cursor = "";
+    cloud.update(dt, shared.uTime.value, cloudPresence, cloudHover, live);
+    cloudLabels.forEach((l, i) => {
+      const hot = i === cloudHover;
+      const ring = i >= cloud.nodeCount;
+      // on tall/narrow screens the pipeline labels would crowd the copy
+      l.target = cloudPresence * (ring ? (W / H < 0.85 ? 0 : 0.6) : hot ? 1 : 0.9);
+      if (l.el.classList.contains("is-hot") !== hot) l.el.classList.toggle("is-hot", hot);
+    });
 
     /* labels */
     const labelKRate = 1 - Math.exp(-6 * dt);

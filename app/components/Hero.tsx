@@ -3,11 +3,55 @@
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
+import { ScrollToPlugin } from "gsap/ScrollToPlugin";
+import { ArrowDown } from "lucide-react";
 import { profile } from "../data/portfolio";
 
 /** Scene 01 — Introduction. */
 export default function Hero() {
   const nameRef = useRef<HTMLHeadingElement>(null);
+  const ctaRef = useRef<HTMLButtonElement>(null);
+
+  // the camera is scroll-driven, so scrolling *is* the cinematic move:
+  // one long eased flight down the tower to the work (user input cancels it)
+  const explore = () => {
+    const target = document.getElementById("projects");
+    if (!target) return;
+    gsap.registerPlugin(ScrollToPlugin);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const y = target.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.1;
+    // the page uses CSS smooth scrolling; it must be off while GSAP drives every frame
+    const html = document.documentElement;
+    html.style.scrollBehavior = "auto";
+    const restore = () => (html.style.scrollBehavior = "");
+    gsap.to(window, {
+      scrollTo: { y, autoKill: true },
+      duration: reduced ? 0.01 : Math.min(5.5, Math.max(2.8, y / 1900)),
+      ease: "power3.inOut",
+      overwrite: true,
+      onComplete: restore,
+      onInterrupt: restore,
+    });
+  };
+
+  // magnetic pull toward the cursor (fine pointers only)
+  useEffect(() => {
+    const btn = ctaRef.current;
+    if (!btn || !window.matchMedia("(pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const xTo = gsap.quickTo(btn, "x", { duration: 0.5, ease: "power3.out" });
+    const yTo = gsap.quickTo(btn, "y", { duration: 0.5, ease: "power3.out" });
+    const move = (e: PointerEvent) => {
+      const r = btn.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      const near = Math.hypot(dx, dy) < 110;
+      xTo(near ? dx * 0.22 : 0);
+      yTo(near ? dy * 0.3 : 0);
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, []);
 
   // mask-reveal the name when the journey fires its intro (after the loader)
   useEffect(() => {
@@ -50,15 +94,28 @@ export default function Hero() {
           </span>
         </h1>
 
-        <p className="hero-role" data-stagger>
-          {profile.headline}
-          <span className="sep">/</span>
-          {profile.headlineAlt}
-        </p>
+        <ul className="pillars" data-stagger aria-label="Disciplines">
+          {profile.pillars.map((p, i) => (
+            <li key={p}>
+              <small aria-hidden="true">0{i + 1}</small>
+              {p}
+            </li>
+          ))}
+        </ul>
 
         <p className="t-body mt-5 max-w-[30rem]" data-stagger>
           {profile.intro}
         </p>
+
+        <div data-stagger className="mt-1 flex flex-wrap items-center">
+          <button ref={ctaRef} type="button" className="explore" onClick={explore}>
+            Explore my work
+            <ArrowDown size={15} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <span className="explore-hint" aria-hidden="true">
+            or hover the architecture →
+          </span>
+        </div>
 
         <ul
           className="t-mono mt-9 flex flex-wrap gap-x-8 gap-y-2 list-none p-0"

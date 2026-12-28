@@ -9,8 +9,10 @@ export const profile = {
   firstName: "Sumidson",
   headline: "Full Stack Developer",
   headlineAlt: "Cloud & DevOps Enthusiast",
+  /** the three disciplines shown under the name */
+  pillars: ["Cloud Computing", "Full Stack Development", "DevOps"],
   intro:
-    "I build responsive web applications with React, Next.js and TypeScript, backed by scalable serverless architecture on AWS.",
+    "I build cloud-native web products: React and Next.js interfaces on serverless AWS, shipped through CI/CD.",
   location: "Noida, India",
   based: "India",
   education: "Bennett University",
