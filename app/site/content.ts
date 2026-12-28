@@ -394,11 +394,11 @@ export const stack: StackGroup[] = [
 
 export const about = {
   photo: "/portrait-hero.jpg",
-  heading: "I also care about the part nobody sees: the pipeline, the tests, and the bug you never had to report.",
+  heading: "I build for the web, explore the cloud, and test how products work.",
   paragraphs: [
-    `I’m ${profile.firstName}, a full stack developer and cloud enthusiast based in ${profile.location}, studying at ${profile.education}. I build React and Next.js applications on serverless AWS and ship them through CI/CD.`,
-    "My path runs through marketing and QA as well as code: leading marketing at Ez Learn, and now testing and documenting a live website at Workpunkt. It is why I care that products work, and that people actually use them.",
-    "Away from the keyboard I explore AI, work on personal projects, and plan my next adventure.",
+    "I’m a developer with hands-on experience in full-stack development, AWS, and website testing. At Workpunkt, I work across marketing and QA, looking at how people find their way through a product and where they get stuck.",
+    "I enjoy taking an idea from a rough prototype to a working application. I use AI tools to experiment with ideas quickly, then test what I build and refine it.",
+    "Outside of work, I play badminton competitively at a professional level, sing, and play the piano. I also love traveling and exploring new places.",
   ],
 };
 

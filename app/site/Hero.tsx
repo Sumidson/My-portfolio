@@ -5,7 +5,8 @@ import { ArrowUpRight } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { heroItems } from "./content";
 import { profile } from "../data/portfolio";
-import RoleFx from "./RoleFx";
+import RoleFx, { type Season } from "./RoleFx";
+import RoleText from "./RoleText";
 import Scramble from "./Scramble";
 
 const roles = [
@@ -15,22 +16,29 @@ const roles = [
   "QA & Testing",
 ];
 
-const seasons = ["Spring", "Summer", "Autumn", "Winter"];
+const SEASONS: { id: Season; label: string; icon: string }[] = [
+  { id: "winter", label: "Winter", icon: "❄" },
+  { id: "summer", label: "Summer", icon: "☀" },
+  { id: "autumn", label: "Autumn", icon: "❦" },
+  { id: "spring", label: "Spring", icon: "✿" },
+];
 
 /** Home: a cycling role headline over a changing backdrop, the head in the middle following the cursor, statements on the right. */
 export default function Hero() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [role, setRole] = useState(0);
-  const [out, setOut] = useState(false);
-  // bumps every time the active role changes or is hovered; each bump replays the decrypt effect
-  const [tick, setTick] = useState(1);
-  // null: the backdrop follows the role. 0..3: a season picked by clicking the background.
-  const [season, setSeason] = useState<number | null>(null);
+  // starts on winter snow; seasons only change manually when clicked
+  const [season, setSeason] = useState<Season>("winter");
   const [pills, setPills] = useState([0, 0]);
   const reduced = useReducedMotion();
   const head = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+
+  const cycleSeason = () => {
+    const idx = SEASONS.findIndex((s) => s.id === season);
+    setSeason(SEASONS[(idx + 1) % SEASONS.length].id);
+  };
 
   useEffect(() => {
     if (paused || reduced) return;
@@ -38,37 +46,20 @@ export default function Hero() {
     return () => clearInterval(id);
   }, [paused, reduced]);
 
-  // roles: blur the word out, swap, blur the next one in
-  useEffect(() => {
-    if (reduced) return;
-    let swap = 0;
-    const id = setInterval(() => {
-      setOut(true);
-      swap = window.setTimeout(() => {
-        setRole((n) => (n + 1) % roles.length);
-        setTick((x) => x + 1);
-        setOut(false);
-      }, 420);
-    }, 3800);
-    return () => {
-      clearInterval(id);
-      clearTimeout(swap);
-    };
-  }, [reduced]);
-
-  // the head follows the cursor: it travels toward it and turns to face it (fine pointers only)
+  // the head stays anchored in place and turns to face the cursor (fine pointers only)
   useEffect(() => {
     const el = head.current;
     if (!el || reduced || !window.matchMedia("(pointer: fine)").matches) return;
+    const box = el.parentElement ?? el;
     let tx = 0;
     let ty = 0;
     let cx = 0;
     let cy = 0;
     let raf = 0;
     const tick = () => {
-      cx += (tx - cx) * 0.1;
-      cy += (ty - cy) * 0.1;
-      el.style.transform = `perspective(900px) translate3d(${(cx * 120).toFixed(1)}px, ${(cy * 70).toFixed(1)}px, 0) rotateY(${(cx * 30).toFixed(2)}deg) rotateX(${(-cy * 30).toFixed(2)}deg)`;
+      cx += (tx - cx) * 0.12;
+      cy += (ty - cy) * 0.12;
+      el.style.transform = `perspective(800px) rotateY(${(cx * 28).toFixed(2)}deg) rotateX(${(-cy * 22).toFixed(2)}deg)`;
       raf =
         Math.abs(tx - cx) + Math.abs(ty - cy) > 0.0006
           ? requestAnimationFrame(tick)
@@ -78,8 +69,11 @@ export default function Hero() {
       if (!raf) raf = requestAnimationFrame(tick);
     };
     const move = (e: PointerEvent) => {
-      tx = e.clientX / window.innerWidth - 0.5;
-      ty = e.clientY / window.innerHeight - 0.5;
+      const rect = box.getBoundingClientRect();
+      const ox = rect.left + rect.width / 2;
+      const oy = rect.top + rect.height * 0.45;
+      tx = Math.max(-1, Math.min(1, (e.clientX - ox) / (window.innerWidth * 0.45)));
+      ty = Math.max(-1, Math.min(1, (e.clientY - oy) / (window.innerHeight * 0.45)));
       go();
     };
     const leave = () => {
@@ -104,17 +98,18 @@ export default function Hero() {
     else v.play().catch(() => {});
   }, [reduced]);
 
-  const cycleSeason = () => setSeason((s) => (s === null ? 0 : s === seasons.length - 1 ? null : s + 1));
-
   return (
     <div
       className="pf-herowrap"
       onClick={(e) => {
-        if ((e.target as HTMLElement).closest("a, button, li, video, .pf-roles")) return;
+        if ((e.target as HTMLElement).closest("a, button, li, video, .pf-roles, .pf-season-bar")) return;
+        // let visitors play in the bottom snowbank without switching seasons accidentally
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (season === "winter" && e.clientY >= rect.bottom - 140) return;
         cycleSeason();
       }}
     >
-      <RoleFx mode={season === null ? role : 4 + season} />
+      <RoleFx season={season} />
       <section id="home" className="pf-hero" aria-labelledby="hero-title">
         <h1 id="hero-title" className="pf-sr">
           {profile.name}: {roles.join(", ")}
@@ -122,22 +117,12 @@ export default function Hero() {
 
         <div className="pf-hero__left">
           <div className="pf-hero__top">
-            <p
-              className="pf-roles"
-              aria-hidden="true"
-              onPointerEnter={() => setTick((x) => x + 1)}
-            >
-              {roles.map((r, k) => (
-                <span
-                  key={r}
-                  className="pf-roles__item"
-                  data-on={k === role ? "true" : undefined}
-                  data-out={k === role && out ? "true" : undefined}
-                >
-                  <Scramble text={r} play={k === role ? tick : 0} />
-                </span>
-              ))}
-            </p>
+            <RoleText
+              roles={roles}
+              index={role}
+              onNext={() => setRole((n) => (n + 1) % roles.length)}
+              reduced={!!reduced}
+            />
             <div className="pf-hero__cta">
               <a
                 href="#about"
@@ -207,10 +192,23 @@ export default function Hero() {
           ))}
         </ul>
       </section>
-      <button type="button" className="pf-season" onClick={cycleSeason} aria-live="polite">
-        <span aria-hidden="true">{season === null ? "◐" : ["✿", "☀", "❦", "❄"][season]}</span>
-        {season === null ? "Click the background to change the season" : seasons[season]}
-      </button>
+      <div className="pf-season-bar" role="group" aria-label="Season effects">
+        <div className="pf-season-pills">
+          {SEASONS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className="pf-season-btn"
+              aria-pressed={season === s.id}
+              onClick={() => setSeason(s.id)}
+              title={`Switch to ${s.label}`}
+            >
+              <span aria-hidden="true">{s.icon}</span>
+              <span>{s.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
