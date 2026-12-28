@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk, JetBrains_Mono, Instrument_Serif } from "next/font/google";
+import { Inter, Space_Grotesk, JetBrains_Mono, Instrument_Serif, Reenie_Beanie } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -26,6 +26,13 @@ const instrument = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
   style: "italic",
+  display: "swap",
+});
+
+const hand = Reenie_Beanie({
+  variable: "--font-hand",
+  subsets: ["latin"],
+  weight: "400",
   display: "swap",
 });
 
@@ -57,7 +64,7 @@ export default function RootLayout({
       lang="en"
       data-fx="pending"
       suppressHydrationWarning
-      className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrains.variable} ${instrument.variable} h-full antialiased`}
+      className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrains.variable} ${instrument.variable} ${hand.variable} h-full antialiased`}
     >
       <head>
         {/* lets CSS hide not-yet-animated content only when JS is actually running */}

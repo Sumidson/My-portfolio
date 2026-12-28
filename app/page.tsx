@@ -1,6 +1,7 @@
 import "./site/site.css";
 import Background from "./site/Background";
 import Nav from "./site/Nav";
+import SideTicks from "./site/SideTicks";
 import Hero from "./site/Hero";
 import Circles from "./site/Circles";
 import Statement from "./site/Statement";
@@ -10,6 +11,7 @@ import Journey from "./site/Journey";
 import Stack from "./site/Stack";
 import About from "./site/About";
 import Contact from "./site/Contact";
+import Hands from "./site/Hands";
 import { profile } from "./data/portfolio";
 
 /**
@@ -22,6 +24,7 @@ export default function Home() {
     <div className="pf">
       <Background />
       <Nav />
+      <SideTicks />
       <main>
         <Hero />
         <Circles />
@@ -34,6 +37,7 @@ export default function Home() {
         <Stack />
         <About />
         <Contact />
+        <Hands />
       </main>
       <footer className="pf-foot">
         <span>

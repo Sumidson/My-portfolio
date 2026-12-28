@@ -384,6 +384,12 @@ export const stack: StackGroup[] = [
     blurb: "How it ships.",
     items: [t("Git"), t("GitHub"), t("CI/CD", "amplify")],
   },
+  {
+    id: "qa",
+    title: "QA & Testing",
+    blurb: "Making sure it works.",
+    items: [t("Functional testing", "qa"), t("UI testing", "qa"), t("Bug reporting", "qa")],
+  },
 ];
 
 export const about = {

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { cases, stack } from "./content";
+import { brandColor, icons } from "./icons";
+import Graph from "./Graph";
 import Reveal from "./Reveal";
 
 const usedIn = (match: string[]) =>
@@ -10,12 +12,16 @@ const usedIn = (match: string[]) =>
     return match.some((m) => hay.includes(m));
   });
 
-/** Skills grouped by layer. Pick a technology to see which featured projects use it. */
+// every tool once, in stack order (DynamoDB is listed under two layers)
+const tools = (() => {
+  const seen = new Set<string>();
+  return stack.flatMap((g) => g.items.filter((i) => !seen.has(i.name) && seen.add(i.name)));
+})();
+
+/** A grid of tool marks, plus a live map of how they connect. Both drive the same selection. */
 export default function Stack() {
-  const [gid, setGid] = useState(stack[0].id);
   const [pick, setPick] = useState<string | null>(null);
-  const group = stack.find((g) => g.id === gid) ?? stack[0];
-  const item = group.items.find((i) => i.name === pick) ?? null;
+  const item = tools.find((i) => i.name === pick) ?? null;
   const projects = item ? usedIn(item.match) : [];
 
   return (
@@ -23,61 +29,58 @@ export default function Stack() {
       <Reveal className="pf-head">
         <p className="pf-eyebrow">Toolbox</p>
         <h2 id="stack-title">My stack.</h2>
-        <p className="pf-lede">Pick a layer, then a technology, to see where it shows up in my work.</p>
+        <p className="pf-lede">The tools I reach for. Pick one, or drag the map below.</p>
       </Reveal>
 
-      <Reveal className="pf-stack">
-        <div className="pf-stack__tabs" role="tablist" aria-label="Stack layers" aria-orientation="vertical">
-          {stack.map((g) => (
-            <button
-              key={g.id}
-              role="tab"
-              type="button"
-              aria-selected={gid === g.id}
-              aria-controls="pf-stack-panel"
-              onClick={() => {
-                setGid(g.id);
-                setPick(null);
-              }}
-            >
-              <span>{g.title}</span>
-              <small>{g.items.length}</small>
-            </button>
-          ))}
-        </div>
-
-        <div id="pf-stack-panel" className="pf-stack__panel" role="tabpanel">
-          <p className="pf-stack__blurb">{group.blurb}</p>
-          <ul className="pf-chips pf-chips--lg">
-            {group.items.map((i) => (
+      <Reveal>
+        <ul className="pf-tools">
+          {tools.map((i) => {
+            const g = icons[i.name];
+            return (
               <li key={i.name}>
-                <button type="button" aria-pressed={pick === i.name} onClick={() => setPick(pick === i.name ? null : i.name)}>
-                  {i.name}
+                <button
+                  type="button"
+                  aria-pressed={pick === i.name}
+                  aria-label={i.name}
+                  style={{ "--tool": brandColor[i.name] ?? "var(--pf-text)" } as React.CSSProperties}
+                  onClick={() => setPick(pick === i.name ? null : i.name)}
+                >
+                  {g ? (
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill={g.line ? "none" : "currentColor"} stroke={g.line ? "currentColor" : "none"} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={g.d} />
+                    </svg>
+                  ) : (
+                    <span className="pf-tools__fallback">{i.name.slice(0, 2)}</span>
+                  )}
+                  <span className="pf-tools__name">{i.name}</span>
                 </button>
               </li>
-            ))}
-          </ul>
-          <div className="pf-stack__used" role="status" aria-live="polite">
-            {item ? (
-              projects.length ? (
-                <>
-                  <span>{item.name} is used in</span>
-                  <ul>
-                    {projects.map((p) => (
-                      <li key={p.slug}>
-                        <a href="#work">{p.title.split(".")[0]}</a>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <span>{item.name} isn’t in a featured project yet.</span>
-              )
+            );
+          })}
+        </ul>
+
+        <div className="pf-stack__used" role="status" aria-live="polite">
+          {item ? (
+            projects.length ? (
+              <>
+                <span>{item.name} is used in</span>
+                <ul>
+                  {projects.map((p) => (
+                    <li key={p.slug}>
+                      <a href="#work">{p.title.split(".")[0]}</a>
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : (
-              <span>Select a technology.</span>
-            )}
-          </div>
+              <span>{item.name} isn’t in a featured project yet.</span>
+            )
+          ) : (
+            <span>Select a tool to see where it ships.</span>
+          )}
         </div>
+
+        <Graph selected={pick} onSelect={setPick} />
       </Reveal>
     </section>
   );
